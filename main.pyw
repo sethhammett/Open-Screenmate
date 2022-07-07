@@ -1,5 +1,6 @@
 import tkinter as tk # pip install tk
 import win32gui # pip install pywin32
+from ruamel.yaml import YAML # pip install ruamel.yaml
 import random
 
 DIR_LEFT = 0;
@@ -7,54 +8,26 @@ DIR_UP = 1;
 DIR_RIGHT = 2;
 DIR_DOWN = 3;
 
-IMG_WIDTH = 196;
-IMG_HEIGHT = 151;
-
-GRAVITY = .5;
-TITLE_GLUE = 20;
-
-WALK_SPEED = 2;
-ANIM_SPEED = .2;
-
-animations = [
-    "idle",
-    "walking",
-    "walking",
-    "jumping",
-    "jumping",
-]
-
-images = [
-    "Grabbed",
-    "Idle0",
-    "Idle1",
-    "Idle2",
-    "Idle3",
-    "Falling0",
-    "Falling1",
-    "Falling2",
-    "Falling3",
-    "Fallen0",
-    "Fallen1",
-    "Fallen2",
-    "Fallen3",
-    "Walk0/0",
-    "Walk0/1",
-    "Walk0/2",
-    "Walk0/3",
-    "Walk1/0",
-    "Walk1/1",
-    "Walk1/2",
-    "Walk1/3",
-    "Walk2/0",
-    "Walk2/1",
-    "Walk2/2",
-    "Walk2/3",
-    "Walk3/0",
-    "Walk3/1",
-    "Walk3/2",
-    "Walk3/3",
+dirs = [
+    "left",
+    "up",
+    "right",
+    "down",
 ];
+
+yaml = YAML(typ="safe");
+global_data = {};
+
+with open("global.yml", "r") as f:
+    global_data = yaml.load(f.read());
+
+basedir = f"Screenmates/{global_data['mate']}";
+spritedir = f"{basedir}/sprites";
+
+config = {};
+
+with open(f"{basedir}/config.yml", "r") as f:
+    config = yaml.load(f.read());
 
 def get_root(hwnd):
     while win32gui.GetParent(hwnd) != 0:
@@ -85,15 +58,16 @@ class App():
 
         self.create_images();
 
-        self.label = tk.Label(self.root, bg="#ff00ff", borderwidth=0);
+        self.label = tk.Label(self.root, bg=config['transparent'], borderwidth=0);
         self.root.overrideredirect(True);
-        self.root.geometry(f"{IMG_WIDTH}x{IMG_HEIGHT}");
+        self.root.geometry(f"{config['width']}x{config['height']}");
         self.update_pos();
         self.update_sprite();
         self.root.lift();
         self.root.wm_attributes("-topmost", True);
-        self.root.wm_attributes("-transparentcolor", "#ff00ff");
-        self.root.iconphoto(False, tk.PhotoImage(file="icon.png"));
+        self.root.wm_attributes("-transparentcolor", config['transparent']);
+        self.root.iconphoto(False, tk.PhotoImage(file=f"{basedir}/{config['icon']}"));
+        self.root.title(config['name']);
         self.label.bind("<ButtonPress-1>", self.start_move);
         self.label.bind("<ButtonRelease-1>", self.stop_move);
         self.label.bind("<B1-Motion>", self.do_move);
@@ -103,15 +77,20 @@ class App():
         self.root.mainloop();
     
     def frame(self):
-        if self.animation == "falling":
+        if self.animation == "jumping":
+            self.y_vel = -10;
+            self.x_vel = (self.direction - 1) * 10;
+            self.update_sprite();
+        
+        if self.animation == "falling" or self.animation == "jumping":
             self.old_window_y = self.window_y;
             self.window_x += self.x_vel;
             self.window_y += self.y_vel;
             self.update_pos();
-            self.y_vel += GRAVITY;
+            self.y_vel += config['gravity'];
 
-            x = round(self.window_x + IMG_WIDTH / 2);
-            y = round(self.window_y + IMG_HEIGHT);
+            x = round(self.window_x + config['width'] / 2);
+            y = round(self.window_y + config['height']);
             self.old_hwnd = self.hwnd;
             self.old_root_hwnd = self.root_hwnd;
             self.hwnd = win32gui.WindowFromPoint((x, y));
@@ -131,15 +110,15 @@ class App():
                 if win32gui.IsWindow(self.root_hwnd) and win32gui.IsWindowVisible(self.root_hwnd) and not win32gui.IsIconic(self.root_hwnd):
                     self.win_rect = win32gui.GetWindowRect(self.root_hwnd);
 
-                    if self.old_window_y + IMG_HEIGHT < self.win_rect[1] and self.window_y + IMG_HEIGHT >= self.win_rect[1]:
-                        self.window_y = self.win_rect[1] - IMG_HEIGHT;
+                    if self.old_window_y + config['height'] < self.win_rect[1] and self.window_y + config['height'] >= self.win_rect[1]:
+                        self.window_y = self.win_rect[1] - config['height'];
                         self.update_pos();
                         self.animation = "fallen";
                         self.update_sprite();
                         self.x_vel = 0;
                         self.root.after(1000, self.unfall);
             else:
-                self.window_y = self.root.winfo_screenheight() - IMG_HEIGHT;
+                self.window_y = self.root.winfo_screenheight() - config['height'];
                 self.update_pos();
                 self.animation = "fallen";
                 self.update_sprite();
@@ -151,16 +130,16 @@ class App():
                     rect = win32gui.GetWindowRect(self.root_hwnd);
 
                     if rect == self.win_rect:
-                        x = round(self.window_x + IMG_WIDTH / 2);
-                        y = round(self.window_y + IMG_HEIGHT);
+                        x = round(self.window_x + config['width'] / 2);
+                        y = round(self.window_y + config['height']);
                         if win32gui.WindowFromPoint((x, y)) != self.hwnd:
                             self.y_vel = 0;
                             self.animation = "falling";
                             self.update_sprite();
                     
-                    if rect[1] < self.win_rect[1] + TITLE_GLUE:
+                    if rect[1] < self.win_rect[1] + global_data['title_glue']:
                         self.window_x += rect[0] - self.win_rect[0];
-                        self.window_y = rect[1] - IMG_HEIGHT;
+                        self.window_y = rect[1] - config['height'];
                         self.update_pos();
                         self.win_rect = rect;
                     elif rect[1] > self.win_rect[1]:
@@ -176,41 +155,34 @@ class App():
             self.update_sprite();
 
             if self.direction == DIR_LEFT:
-                self.window_x -= WALK_SPEED;
+                self.window_x -= config['walk_speed'];
                 self.update_pos();
 
-                if self.window_x + IMG_WIDTH / 2 < self.win_rect[0]:
+                if self.window_x + config['width'] / 2 < self.win_rect[0]:
                     self.y_vel = 0;
                     self.animation = "falling";
                     self.update_sprite();
 
             if self.direction == DIR_RIGHT:
-                self.window_x += WALK_SPEED;
+                self.window_x += config['walk_speed'];
                 self.update_pos();
 
-                if self.window_x + IMG_WIDTH / 2 > self.win_rect[3]:
+                if self.window_x + config['width'] / 2 > self.win_rect[3]:
                     self.y_vel = 0;
                     self.animation = "falling";
                     self.update_sprite();
         
-        if self.animation == "jumping":
-            self.y_vel = -10;
-            self.x_vel = (self.direction - 1) * 10;
-            self.animation = "falling";
-            self.update_sprite();
-        
-        if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen":
+        if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen" and self.animation != "jumping":
             if (self.tick % 50) == 0:
                 self.direction = random.choice([0, 0, 1, 2, 2, 3]);
                 self.direction = self.direction % 4;
 
                 self.update_sprite();
             
-                old_anim = self.animation;
-                self.animation = random.choice(animations);
+                self.animation = random.choice(config['animations']);
 
-                if self.animation == "jumping" and (self.direction == DIR_UP or self.direction == DIR_DOWN):
-                    self.animation = old_anim;
+                while self.animation == "jumping" and (self.direction == DIR_UP or self.direction == DIR_DOWN):
+                    self.animation = random.choice(config['animations']);
 
                 self.update_sprite();
 
@@ -219,23 +191,7 @@ class App():
         self.root.after(16, self.frame);
     
     def update_sprite(self):
-        if self.animation == "grabbed":
-            self.set_image("Grabbed");
-        
-        if self.animation == "falling":
-            self.set_image(f"Falling{self.direction}");
-        
-        if self.animation == "idle":
-            self.set_image(f"Idle{self.direction}");
-
-        if self.animation == "walking":
-            self.set_image(f"Walk{self.direction}/{round(self.tick * ANIM_SPEED) % 4}");
-        
-        if self.animation == "jumping":
-            self.set_image(f"Falling{self.direction}");
-        
-        if self.animation == "fallen":
-            self.set_image(f"Fallen{self.direction}");
+        self.set_image(config['sprites'][self.animation]['directions'][dirs[self.direction]][round(self.tick * 16 / 1000 * config['sprites'][self.animation]['fps']) % config['sprites'][self.animation]['frames']]);
     
     def unfall(self):
         if self.animation == "fallen":
@@ -245,9 +201,11 @@ class App():
     def create_images(self):
         self.images = {};
 
-        for image in images:
-            self.images[image] = tk.PhotoImage(file=f"sprites/{image}.gif");
-    
+        for key in config['sprites'].keys():
+            for dir in config['sprites'][key]['directions']:
+                for i in config['sprites'][key]['directions'][dir]:
+                    self.images[i] = tk.PhotoImage(file=f"{spritedir}/{i}");
+
     def set_image(self, id):
         self.label.configure(image=self.images[id]);
         self.label.image = self.images[id];

@@ -1,0 +1,101 @@
+---
+name: Puro
+description: Puro!!!!! :D
+width: 196
+height: 151
+gravity: .5
+walk_speed: 2
+transparent: '#ff00ff'
+icon: icon.png
+animations:
+#  - idle
+#  - walking
+#  - walking
+#  - walking
+  - jumping
+  - jumping
+sprites:
+  grabbed:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Grabbed.gif
+      up:
+        - Grabbed.gif
+      right:
+        - Grabbed.gif
+      down:
+        - Grabbed.gif
+  falling:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Falling0.gif
+      up:
+        - Falling1.gif
+      right:
+        - Falling2.gif
+      down:
+        - Falling3.gif
+  fallen:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Fallen0.gif
+      up:
+        - Fallen1.gif
+      right:
+        - Fallen2.gif
+      down:
+        - Fallen3.gif
+  idle:
+    fps: 3
+    frames: 1
+    directions:
+      left:
+        - Idle0.gif
+      up:
+        - Idle1.gif
+      right:
+        - Idle2.gif
+      down:
+        - Idle3.gif
+  walking:
+    fps: 10
+    frames: 4
+    directions:
+      left:
+        - Walk0/0.gif
+        - Walk0/1.gif
+        - Walk0/2.gif
+        - Walk0/1.gif
+      up:
+        - Walk1/0.gif
+        - Walk1/1.gif
+        - Walk1/2.gif
+        - Walk1/1.gif
+      right:
+        - Walk2/0.gif
+        - Walk2/1.gif
+        - Walk2/2.gif
+        - Walk2/1.gif
+      down:
+        - Walk3/0.gif
+        - Walk3/1.gif
+        - Walk3/2.gif
+        - Walk3/1.gif
+  jumping:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Falling0.gif
+      up:
+        - Falling1.gif
+      right:
+        - Falling2.gif
+      down:
+        - Falling3.gif
