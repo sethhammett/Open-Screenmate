@@ -7,95 +7,185 @@ gravity: .5
 walk_speed: 2
 transparent: '#ff00ff'
 icon: icon.png
-animations:
-#  - idle
-#  - walking
-#  - walking
-#  - walking
+moods:
+   - passive
+   - active
+   - sleeping
+passive:
+  - idle
+  - walking
+  - reading
+  - tail
+active:
+  - walking
   - jumping
-  - jumping
+  - spinning
+sleeping:
+  - tail
+  - sleeping
+  - sleeping
+  - pre_sleep
 sprites:
   grabbed:
-    fps: 1
-    frames: 1
+    fps: 15
+    frames: 4
     directions:
-      left:
-        - Grabbed.gif
-      up:
-        - Grabbed.gif
-      right:
-        - Grabbed.gif
-      down:
-        - Grabbed.gif
+      all:
+        - Grabbed/0.gif
+        - Grabbed/1.gif
+        - Grabbed/2.gif
+        - Grabbed/1.gif
   falling:
-    fps: 1
-    frames: 1
+    fps: 10
+    frames: 4
     directions:
       left:
-        - Falling0.gif
+        - Falling/Left/0.gif
+        - Falling/Left/1.gif
+        - Falling/Left/2.gif
+        - Falling/Left/1.gif
       up:
-        - Falling1.gif
+        - Falling/Up/0.gif
+        - Falling/Up/1.gif
+        - Falling/Up/2.gif
+        - Falling/Up/1.gif
       right:
-        - Falling2.gif
+        - Falling/Right/0.gif
+        - Falling/Right/1.gif
+        - Falling/Right/2.gif
+        - Falling/Right/1.gif
       down:
-        - Falling3.gif
+        - Falling/Down/0.gif
+        - Falling/Down/1.gif
+        - Falling/Down/2.gif
+        - Falling/Down/1.gif
   fallen:
     fps: 1
     frames: 1
     directions:
       left:
-        - Fallen0.gif
+        - Fallen/Left.gif
       up:
-        - Fallen1.gif
+        - Fallen/Up.gif
       right:
-        - Fallen2.gif
+        - Fallen/Right.gif
       down:
-        - Fallen3.gif
+        - Fallen/Down.gif
   idle:
     fps: 3
     frames: 1
     directions:
       left:
-        - Idle0.gif
+        - Idle/Left.gif
       up:
-        - Idle1.gif
+        - Idle/Up.gif
       right:
-        - Idle2.gif
+        - Idle/Right.gif
       down:
-        - Idle3.gif
+        - Idle/Down.gif
   walking:
     fps: 10
     frames: 4
     directions:
       left:
-        - Walk0/0.gif
-        - Walk0/1.gif
-        - Walk0/2.gif
-        - Walk0/1.gif
+        - Walking/Left/0.gif
+        - Walking/Left/1.gif
+        - Walking/Left/2.gif
+        - Walking/Left/1.gif
       up:
-        - Walk1/0.gif
-        - Walk1/1.gif
-        - Walk1/2.gif
-        - Walk1/1.gif
+        - Walking/Up/0.gif
+        - Walking/Up/1.gif
+        - Walking/Up/2.gif
+        - Walking/Up/1.gif
       right:
-        - Walk2/0.gif
-        - Walk2/1.gif
-        - Walk2/2.gif
-        - Walk2/1.gif
+        - Walking/Right/0.gif
+        - Walking/Right/1.gif
+        - Walking/Right/2.gif
+        - Walking/Right/1.gif
       down:
-        - Walk3/0.gif
-        - Walk3/1.gif
-        - Walk3/2.gif
-        - Walk3/1.gif
+        - Walking/Down/0.gif
+        - Walking/Down/1.gif
+        - Walking/Down/2.gif
+        - Walking/Down/1.gif
   jumping:
     fps: 1
     frames: 1
     directions:
       left:
-        - Falling0.gif
+        - Jumping/Left.gif
       up:
-        - Falling1.gif
+        - Jumping/Up.gif
       right:
-        - Falling2.gif
+        - Jumping/Right.gif
       down:
-        - Falling3.gif
+        - Jumping/Down.gif
+  spinning:
+    fps: 10
+    frames: 8
+    directions:
+      all:
+        - Spinning/0.gif
+        - Spinning/1.gif
+        - Spinning/2.gif
+        - Spinning/3.gif
+        - Spinning/4.gif
+        - Spinning/5.gif
+        - Spinning/6.gif
+        - Spinning/7.gif
+  reading:
+    fps: 8
+    frames: 15
+    directions:
+      all:
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/0.gif
+        - Reading/1.gif
+        - Reading/2.gif
+        - Reading/3.gif
+  tail:
+    fps: 5
+    frames: 5
+    directions:
+      all:
+        - Tail/0.gif
+        - Tail/1.gif
+        - Tail/2.gif
+        - Tail/3.gif
+        - Tail/1.gif
+  sleeping:
+    fps: 8
+    frames: 10
+    directions:
+      all:
+        - Sleeping/0.gif
+        - Sleeping/1.gif
+        - Sleeping/2.gif
+        - Sleeping/1.gif
+        - Sleeping/0.gif
+        - Sleeping/5.gif
+        - Sleeping/4.gif
+        - Sleeping/3.gif
+        - Sleeping/4.gif
+        - Sleeping/5.gif
+  pre_sleep:
+    fps: 4
+    frames: 7
+    directions:
+      all:
+        - Pre-Sleep/0.gif
+        - Pre-Sleep/1.gif
+        - Pre-Sleep/2.gif
+        - Pre-Sleep/2.gif
+        - Pre-Sleep/2.gif
+        - Pre-Sleep/2.gif
+        - Pre-Sleep/3.gif
