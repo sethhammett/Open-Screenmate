@@ -5,30 +5,40 @@ width: 196
 height: 151
 gravity: .5
 walk_speed: 2
-transparent: '#ff00ff'
+transparent: "#ff00ff"
 icon: icon.png
 moods:
-   - passive
-   - active
-   - sleeping
-passive:
-  - idle
-  - walking
-  - reading
-  - tail
-active:
-  - walking
+#  - sleeping
+#  - passive
+#  - active
+#  - active
+  - debug
+debug:
   - jumping
-  - spinning
 sleeping:
   - tail
   - sleeping
   - sleeping
   - pre_sleep
+  - edge
+passive:
+  - idle
+  - walking
+  - walking
+  - reading
+  - tail
+  - edge
+  - edge
+active:
+  - walking
+  - jumping
+  - spinning
+  - edge
 sprites:
   grabbed:
     fps: 15
     frames: 4
+    nodir: True
     directions:
       all:
         - Grabbed/0.gif
@@ -119,9 +129,20 @@ sprites:
         - Jumping/Right.gif
       down:
         - Jumping/Down.gif
+  edge:
+    fps: 5
+    frames: 4
+    nodir: True
+    directions:
+      all:
+        - Edge/0.gif
+        - Edge/1.gif
+        - Edge/2.gif
+        - Edge/1.gif
   spinning:
     fps: 10
     frames: 8
+    nodir: True
     directions:
       all:
         - Spinning/0.gif
@@ -135,6 +156,7 @@ sprites:
   reading:
     fps: 8
     frames: 15
+    nodir: True
     directions:
       all:
         - Reading/0.gif
@@ -155,6 +177,7 @@ sprites:
   tail:
     fps: 5
     frames: 5
+    nodir: True
     directions:
       all:
         - Tail/0.gif
@@ -165,6 +188,7 @@ sprites:
   sleeping:
     fps: 8
     frames: 10
+    nodir: True
     directions:
       all:
         - Sleeping/0.gif
@@ -180,6 +204,7 @@ sprites:
   pre_sleep:
     fps: 4
     frames: 7
+    nodir: True
     directions:
       all:
         - Pre-Sleep/0.gif

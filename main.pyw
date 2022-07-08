@@ -1,6 +1,8 @@
 # Run .\prereqs.cmd to install these
 import tkinter as tk # pip install tk
 import win32gui # pip install pywin32
+import win32api
+import win32con
 from ruamel.yaml import YAML # pip install ruamel.yaml
 import random
 
@@ -48,6 +50,9 @@ class App():
         # Put window in random position above screen
         self.window_x = random.randint(0, self.root.winfo_screenwidth() - config['width']);
         self.window_y = -config['height'];
+
+        self.win_ofs_x = 0;
+        self.win_ofs_y = 0;
 
         self.was_grabbed = False;
 
@@ -104,16 +109,27 @@ class App():
     def frame(self): # Main loop thingy
         self.update_sprite();
 
+        if self.animation == "edge":
+            self.set_ofs(0, 41);
+        else:
+            self.set_ofs(0, 0);
+
         if self.animation == "falling" or self.animation == "jumping": # Apply gravity and collision
-            # If more than 1*width outside of screen then fall down
-            if self.window_x - config['width'] >= self.root.winfo_screenwidth():
+            if self.animation == "jumping" and self.window_y < 0: # Hit head on top of screen
+                self.y_vel = 5;
+                self.x_vel /= 2;
+            
+            # If more than 2*width outside of screen then fall down
+            if self.window_x - config['width'] * 2 >= self.root.winfo_screenwidth():
                 self.animation = "falling"
+                print(f"Animation changed to {self.animation}!");
                 self.y_vel = 0;
                 self.x_vel = 0;
                 self.update_sprite();
 
-            if self.window_x + config['width'] * 2 < 0:
+            if self.window_x + config['width'] * 3 < 0:
                 self.animation = "falling"
+                print(f"Animation changed to {self.animation}!");
                 self.y_vel = 0;
                 self.x_vel = 0;
                 self.update_sprite();
@@ -126,8 +142,8 @@ class App():
             self.y_vel += config['gravity'];
 
             # Check what window the sprite is touching
-            x = round(self.window_x + config['width'] / 2);
-            y = round(self.window_y + config['height']);
+            x = round(self.window_x + config['width'] / 2 + self.win_ofs_x);
+            y = round(self.window_y + config['height'] + self.win_ofs_y);
             self.old_hwnd = self.hwnd;
             self.old_root_hwnd = self.root_hwnd;
             self.hwnd = win32gui.WindowFromPoint((x, y));
@@ -155,6 +171,7 @@ class App():
                         self.window_y = self.win_rect[1] - config['height'];
                         self.update_pos();
                         self.animation = "fallen";
+                        print(f"Animation changed to {self.animation}!");
                         self.update_sprite();
                         self.x_vel = 0;
                         self.root.after(1000, self.unfall);
@@ -162,6 +179,7 @@ class App():
                 self.window_y = self.root.winfo_screenheight() - config['height'];
                 self.update_pos();
                 self.animation = "fallen";
+                print(f"Animation changed to {self.animation}!");
                 self.update_sprite();
                 self.x_vel = 0;
                 self.root.after(1000, self.unfall);
@@ -173,15 +191,14 @@ class App():
 
                     # The window didn't move
                     if rect == self.win_rect:
-                        x = round(self.window_x + config['width'] / 2);
-                        y = round(self.window_y + config['height']);
+                        x = round(self.window_x + config['width'] / 2 + self.win_ofs_x);
+                        y = round(self.window_y + config['height'] + self.win_ofs_y);
 
                         # The window didn't move but you aren't touching it anymore, meaning it is now behind another window.
-                        if win32gui.WindowFromPoint((x, y)) != self.hwnd:
+                        if get_root(win32gui.WindowFromPoint((x, y))) != self.hwnd:
                             self.y_vel = 0;
                             self.animation = "falling";
                             self.update_sprite();
-
                     if rect[1] < self.win_rect[1] + global_data['title_glue']: # The window moved
                         self.window_x += rect[0] - self.win_rect[0];
                         self.window_y = rect[1] - config['height'];
@@ -190,10 +207,12 @@ class App():
                     elif rect[1] > self.win_rect[1]: # The window moved past the glue threshold so you are now falling :D
                         self.y_vel = 0;
                         self.animation = "falling";
+                        print(f"Animation changed to {self.animation}!");
                         self.update_sprite();
                 else: # The window has been closed, you are now falling
                     self.y_vel = 0;
                     self.animation = "falling";
+                    print(f"Animation changed to {self.animation}!");
                     self.update_sprite();
 
         if self.animation == "walking":
@@ -201,8 +220,8 @@ class App():
                 self.window_x -= config['walk_speed'];
                 self.update_pos();
 
-                # You are 1*width past the edge of the screen or near a window edge, reverse!
-                if (self.window_x + config['width'] / 2 < self.win_rect[0]) or (self.window_x + config['width'] * 2 < 0):
+                # You are 2*width past the edge of the screen or near a window edge, reverse!
+                if (self.window_x + config['width'] / 2 < self.win_rect[0]) or (self.window_x + config['width'] * 3 < 0):
                     self.direction = DIR_RIGHT;
                     self.update_sprite();
 
@@ -210,8 +229,8 @@ class App():
                 self.window_x += config['walk_speed'];
                 self.update_pos();
 
-                # You are 1*width past the edge of the screen or near a window edge, reverse!
-                if (self.window_x + config['width'] / 2 > self.win_rect[3]) or (self.window_x - config['width'] >= self.root.winfo_screenwidth()):
+                # You are 2*width past the edge of the screen or near a window edge, reverse!
+                if (self.window_x + config['width'] / 2 > self.win_rect[3]) or (self.window_x - config['width'] * 2 >= self.root.winfo_screenwidth()):
                     self.direction = DIR_LEFT;
                     self.update_sprite();
 
@@ -222,16 +241,41 @@ class App():
     def change_action(self):
         # If physics are not applied, change animation and direction
         if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen" and self.animation != "jumping":
-            self.animation = random.choice(config[self.mood]); # Randomize animation
+            old_anim = self.animation;
+            old_dir = self.direction;
 
-            if self.animation == "jumping":
-                self.direction = random.choice([DIR_LEFT, DIR_RIGHT]); # Only go left or right
-                self.y_vel = -10;
-                self.x_vel = (self.direction - 1) * 10;
+            if self.animation == "edge" and random.choice([0, 1]) == 0: # Drop down from edge
+                self.animation = "falling";
+                self.direction = DIR_DOWN;
+                self.x_vel = 0;
+                self.y_vel = 0;
+                self.window_y += 41;
+                self.set_ofs(0, 0);
             else:
+                old_anim = self.animation;
+                self.animation = random.choice(config[self.mood]); # Randomize animation
+
+                if self.animation == "edge" and self.hwnd == 0: # Can't hang over screen edge!
+                    self.animation = old_anim;
+                
                 self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]); # More likely to go left or right than up or down
 
+                if self.animation == "jumping":
+                    self.direction = random.choice([DIR_LEFT, DIR_RIGHT]); # Only go left or right
+                    self.y_vel = -10;
+                    self.x_vel = (self.direction - 1) * 10;
+
+                if "nodir" in config["sprites"][self.animation]: # No directions, set to down
+                    self.direction = DIR_DOWN;
+            
+            if self.animation != old_anim:
+                print(f"Animation changed to {self.animation}!");
+            
+            if self.direction != old_dir:
+                print(f"Direction changed to {dirs[self.direction]}!");
+
             self.update_sprite();
+            self.update_pos();
         
         self.root.after(random.randint(3000, 8000), self.change_action);
     
@@ -244,7 +288,7 @@ class App():
     def update_sprite(self): # Find the correct image for animation, direction, and frame
         dir_str = dirs[self.direction];
 
-        if "all" in config["sprites"][self.animation]["directions"]: # If there is a universal direction
+        if "nodir" in config["sprites"][self.animation]: # If there are no directions
             dir_str = "all";
         
         new_image = config["sprites"][self.animation]["directions"][dir_str][round(self.tick * 16 / 1000 * config["sprites"][self.animation]["fps"]) % config["sprites"][self.animation]["frames"]];
@@ -257,6 +301,7 @@ class App():
     def unfall(self): # Wake up!
         if self.animation == "fallen":
             self.animation = "idle";
+            print(f"Animation changed to {self.animation}!");
             self.update_sprite();
     
     def create_images(self): # Load images into dictionary
@@ -293,7 +338,14 @@ class App():
         self.update_pos();
     
     def update_pos(self):
-        self.root.geometry(f"+{round(self.window_x)}+{round(self.window_y)}");
+        self.root.geometry(f"+{round(self.window_x + self.win_ofs_x)}+{round(self.window_y + self.win_ofs_y)}");
+    
+    def set_ofs(self, x, y):
+        if self.win_ofs_x != x or self.win_ofs_y != y:
+            print("Offset updated!");
+            self.win_ofs_x = x;
+            self.win_ofs_y = y;
+            self.update_pos();
 
     def close(self, event):
         self.root.destroy();
