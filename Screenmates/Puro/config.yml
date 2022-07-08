@@ -8,11 +8,11 @@ walk_speed: 2
 transparent: "#ff00ff"
 icon: icon.png
 moods:
-#  - sleeping
-#  - passive
-#  - active
-#  - active
-  - debug
+  - sleeping
+  - passive
+  - active
+  - active
+#  - debug
 debug:
   - jumping
 sleeping:
@@ -34,6 +34,10 @@ active:
   - jumping
   - spinning
   - edge
+outside_screen:
+  - walking
+  - walking
+  - jumping
 sprites:
   grabbed:
     fps: 15
@@ -46,7 +50,7 @@ sprites:
         - Grabbed/2.gif
         - Grabbed/1.gif
   falling:
-    fps: 10
+    fps: 20
     frames: 4
     directions:
       left:

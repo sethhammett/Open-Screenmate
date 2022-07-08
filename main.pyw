@@ -119,25 +119,18 @@ class App():
                 self.y_vel = 5;
                 self.x_vel /= 2;
             
-            # If more than 2*width outside of screen then fall down
-            if self.window_x - config['width'] * 2 >= self.root.winfo_screenwidth():
-                self.animation = "falling"
-                print(f"Animation changed to {self.animation}!");
-                self.y_vel = 0;
-                self.x_vel = 0;
-                self.update_sprite();
-
-            if self.window_x + config['width'] * 3 < 0:
-                self.animation = "falling"
-                print(f"Animation changed to {self.animation}!");
-                self.y_vel = 0;
-                self.x_vel = 0;
-                self.update_sprite();
-
             # Do some movement stuff
             self.old_window_y = self.window_y;
             self.window_x += self.x_vel;
             self.window_y += self.y_vel;
+
+            # If outside screen then wrap around
+            if self.window_x >= self.root.winfo_screenwidth():
+                self.window_x = -config['width'];
+
+            if self.window_x + config['width'] < 0:
+                self.window_x = self.root.winfo_screenwidth();
+
             self.update_pos();
             self.y_vel += config['gravity'];
 
@@ -175,7 +168,7 @@ class App():
                         self.update_sprite();
                         self.x_vel = 0;
                         self.root.after(1000, self.unfall);
-            else: # If not, then you are on the bottom of the screen.
+            elif self.window_y + config['height'] >= self.root.winfo_screenheight(): # If not, then you are on the bottom of the screen.
                 self.window_y = self.root.winfo_screenheight() - config['height'];
                 self.update_pos();
                 self.animation = "fallen";
@@ -220,19 +213,28 @@ class App():
                 self.window_x -= config['walk_speed'];
                 self.update_pos();
 
-                # You are 2*width past the edge of the screen or near a window edge, reverse!
-                if (self.window_x + config['width'] / 2 < self.win_rect[0]) or (self.window_x + config['width'] * 3 < 0):
+                # You are near a window edge, reverse!
+                if self.window_x + config['width'] / 2 < self.win_rect[0]:
                     self.direction = DIR_RIGHT;
                     self.update_sprite();
-
+                
+                # Wrap around screen
+                if self.window_x >= self.root.winfo_screenwidth():
+                    self.window_x = -config['width'];
+                    self.update_pos();
             if self.direction == DIR_RIGHT: # Walk right
                 self.window_x += config['walk_speed'];
                 self.update_pos();
 
-                # You are 2*width past the edge of the screen or near a window edge, reverse!
-                if (self.window_x + config['width'] / 2 > self.win_rect[3]) or (self.window_x - config['width'] * 2 >= self.root.winfo_screenwidth()):
+                # You are near a window edge, reverse!
+                if self.window_x + config['width'] / 2 > self.win_rect[3]:
                     self.direction = DIR_LEFT;
                     self.update_sprite();
+                
+                # Wrap around screen
+                if self.window_x + config['width'] < 0:
+                    self.window_x = self.root.winfo_screenwidth();
+                    self.update_pos();
 
         self.tick += 1;
 
@@ -280,7 +282,11 @@ class App():
         self.root.after(random.randint(3000, 8000), self.change_action);
     
     def change_mood(self):
-        self.mood = random.choice(config['moods']);
+        if self.window_x + config['width'] < 0 or self.window_x >= self.root.winfo_screenwidth():
+            self.mood = "outside_screen";
+        else:
+            self.mood = random.choice(config['moods']);
+        
         print(f"Mood changed to {self.mood}!");
         
         self.root.after(random.randint(20000, 30000), self.change_mood);
