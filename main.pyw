@@ -45,8 +45,8 @@ class App():
     def __init__(self):
         self.root = tk.Tk();
 
-        # Put window in random position below taskbar
-        self.window_x = random.randint(0, self.root.winfo_screenwidth() - config['width'] + 31);
+        # Put window in random position above screen
+        self.window_x = random.randint(0, self.root.winfo_screenwidth() - config['width']);
         self.window_y = -config['height'];
 
         self.was_grabbed = False;

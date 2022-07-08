@@ -13,3 +13,5 @@ pyinstaller --name="Kill All Screenmates" ^
             --noupx ^
             --clean ^
             kill.pyw
+xcopy ".\dist\Kill All Screenmates" ".\dist\Open Screenmate" /s /y /f
+rmdir /s /q ".\dist\Kill All Screenmates"
