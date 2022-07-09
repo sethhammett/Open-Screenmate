@@ -229,34 +229,32 @@ class App():
         # If physics are not applied, change animation and direction
         if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen" and self.animation != "jumping":
             old_dir = self.direction;
-            new_anim = self.animation;
+            new_anim = random.choice(config[self.mood]); # Randomize animation
 
-            if self.animation == "edge" and random.choice([0, 1]) == 0: # Drop down from edge
+            if new_anim == "edge" and self.window_y + config['height'] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
+                new_anim = self.animation;
+            
+            self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]); # More likely to go left or right than up or down
+
+            if new_anim == "jumping":
+                self.direction = random.choice([DIR_LEFT, DIR_RIGHT]); # Only go left or right
+                self.y_vel = -10;
+                self.x_vel = (self.direction - 1) * 10;
+
+            if "nodir" in config["sprites"][self.animation]: # No directions, set to down
+                self.direction = DIR_DOWN;
+            
+            if self.direction != old_dir:
+                print(f"Direction changed to {dirs[self.direction]}!");
+
+            if self.animation == "edge" and random.choice([0, 0, 1]) == 1: # Drop down from edge
                 new_anim = "falling";
                 self.direction = DIR_DOWN;
                 self.x_vel = 0;
                 self.y_vel = 0;
                 self.window_y += 41;
                 self.set_ofs(0, 0);
-            else:
-                new_anim = random.choice(config[self.mood]); # Randomize animation
-
-                if new_anim == "edge" and self.window_y + config['height'] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
-                    new_anim = self.animation;
-                
-                self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]); # More likely to go left or right than up or down
-
-                if self.animation == "jumping":
-                    self.direction = random.choice([DIR_LEFT, DIR_RIGHT]); # Only go left or right
-                    self.y_vel = -10;
-                    self.x_vel = (self.direction - 1) * 10;
-
-                if "nodir" in config["sprites"][self.animation]: # No directions, set to down
-                    self.direction = DIR_DOWN;
             
-            if self.direction != old_dir:
-                print(f"Direction changed to {dirs[self.direction]}!");
-
             self.set_anim(new_anim);
             self.update_pos();
         
