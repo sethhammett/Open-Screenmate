@@ -154,7 +154,15 @@ class App():
                 self.old_root_hwnd = self.root_hwnd;
                 self.was_grabbed = False;
 
-            if self.root_hwnd != 0: # Are you touching a window?
+            if self.window_y + config['height'] >= self.root.winfo_screenheight(): # You are on the bottom of the screen.
+                self.window_y = self.root.winfo_screenheight() - config['height'];
+                self.x_vel = 0;
+                self.update_pos();
+                self.animation = "fallen";
+                self.update_sprite();
+                print(f"Animation changed to {self.animation}!");
+                self.root.after(1000, self.unfall);
+            elif self.root_hwnd != 0: # Are you touching a window?
                 # If so, is the window a window and visible?
                 if win32gui.IsWindow(self.root_hwnd) and win32gui.IsWindowVisible(self.root_hwnd) and not win32gui.IsIconic(self.root_hwnd):
                     self.win_rect = win32gui.GetWindowRect(self.root_hwnd);
@@ -168,22 +176,13 @@ class App():
                         self.update_sprite();
                         self.x_vel = 0;
                         self.root.after(1000, self.unfall);
-            elif self.window_y + config['height'] >= self.root.winfo_screenheight(): # If not, then you are on the bottom of the screen.
-                self.window_y = self.root.winfo_screenheight() - config['height'];
-                self.update_pos();
-                self.animation = "fallen";
-                print(f"Animation changed to {self.animation}!");
-                self.update_sprite();
-                self.x_vel = 0;
-                self.root.after(1000, self.unfall);
         elif self.animation != "grabbed":
-            if self.root_hwnd != 0: # Are you touching a window?
+            if self.root_hwnd != 0 and self.window_y + config['height'] < self.root.winfo_screenheight(): # Are you touching a window?
                 # If so, is the window a window and visible?
                 if win32gui.IsWindow(self.root_hwnd) and win32gui.IsWindowVisible(self.root_hwnd) and not win32gui.IsIconic(self.root_hwnd):
                     rect = win32gui.GetWindowRect(self.root_hwnd);
 
-                    # The window didn't move
-                    if rect == self.win_rect:
+                    if rect == self.win_rect: # The window didn't move
                         x = round(self.window_x + config['width'] / 2 + self.win_ofs_x);
                         y = round(self.window_y + config['height'] + self.win_ofs_y);
 
@@ -191,8 +190,9 @@ class App():
                         if get_root(win32gui.WindowFromPoint((x, y))) != self.hwnd:
                             self.y_vel = 0;
                             self.animation = "falling";
+                            print(f"Animation changed to {self.animation}!");
                             self.update_sprite();
-                    if rect[1] < self.win_rect[1] + global_data['title_glue']: # The window moved
+                    elif rect[1] < self.win_rect[1] + global_data['title_glue']: # The window moved
                         self.window_x += rect[0] - self.win_rect[0];
                         self.window_y = rect[1] - config['height'];
                         self.update_pos();
@@ -257,7 +257,7 @@ class App():
                 old_anim = self.animation;
                 self.animation = random.choice(config[self.mood]); # Randomize animation
 
-                if self.animation == "edge" and self.hwnd == 0: # Can't hang over screen edge!
+                if self.animation == "edge" and self.window_y + config['height'] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
                     self.animation = old_anim;
                 
                 self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]); # More likely to go left or right than up or down
@@ -325,6 +325,7 @@ class App():
         self.x_vel = 0;
         self.y_vel = 0;
         self.animation = "grabbed";
+        print(f"Animation changed to {self.animation}!");
         self.update_sprite();
 
     def stop_move(self, event): # Dragging has stopped, you are now falling :D
@@ -334,6 +335,7 @@ class App():
             self.direction = 3;
         self.was_grabbed = True;
         self.animation = "falling";
+        print(f"Animation changed to {self.animation}!");
         self.update_sprite();
 
     def do_move(self, event): # You are being dragged

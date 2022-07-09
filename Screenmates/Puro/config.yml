@@ -8,13 +8,13 @@ walk_speed: 2
 transparent: "#ff00ff"
 icon: icon.png
 moods:
-  - sleeping
-  - passive
-  - active
-  - active
-#  - debug
+#  - sleeping
+#  - passive
+#  - active
+#  - active
+  - debug
 debug:
-  - jumping
+  - edge
 sleeping:
   - tail
   - sleeping
