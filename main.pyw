@@ -109,11 +109,6 @@ class App():
     def frame(self): # Main loop thingy
         self.update_sprite();
 
-        if self.animation == "edge":
-            self.set_ofs(0, 41);
-        else:
-            self.set_ofs(0, 0);
-
         if self.animation == "falling" or self.animation == "jumping": # Apply gravity and collision
             if self.animation == "jumping" and self.window_y < 0: # Hit head on top of screen
                 self.y_vel = 5;
@@ -158,9 +153,7 @@ class App():
                 self.window_y = self.root.winfo_screenheight() - config['height'];
                 self.x_vel = 0;
                 self.update_pos();
-                self.animation = "fallen";
-                self.update_sprite();
-                print(f"Animation changed to {self.animation}!");
+                self.set_anim("fallen");
                 self.root.after(1000, self.unfall);
             elif self.root_hwnd != 0: # Are you touching a window?
                 # If so, is the window a window and visible?
@@ -171,9 +164,7 @@ class App():
                     if self.old_window_y + config['height'] < self.win_rect[1] and self.window_y + config['height'] >= self.win_rect[1]:
                         self.window_y = self.win_rect[1] - config['height'];
                         self.update_pos();
-                        self.animation = "fallen";
-                        print(f"Animation changed to {self.animation}!");
-                        self.update_sprite();
+                        self.set_anim("fallen");
                         self.x_vel = 0;
                         self.root.after(1000, self.unfall);
         elif self.animation != "grabbed":
@@ -189,9 +180,7 @@ class App():
                         # The window didn't move but you aren't touching it anymore, meaning it is now behind another window.
                         if get_root(win32gui.WindowFromPoint((x, y))) != self.hwnd:
                             self.y_vel = 0;
-                            self.animation = "falling";
-                            print(f"Animation changed to {self.animation}!");
-                            self.update_sprite();
+                            self.set_anim("falling");
                     elif rect[1] < self.win_rect[1] + global_data['title_glue']: # The window moved
                         self.window_x += rect[0] - self.win_rect[0];
                         self.window_y = rect[1] - config['height'];
@@ -199,14 +188,10 @@ class App():
                         self.win_rect = rect;
                     elif rect[1] > self.win_rect[1]: # The window moved past the glue threshold so you are now falling :D
                         self.y_vel = 0;
-                        self.animation = "falling";
-                        print(f"Animation changed to {self.animation}!");
-                        self.update_sprite();
+                        self.set_anim("falling");
                 else: # The window has been closed, you are now falling
                     self.y_vel = 0;
-                    self.animation = "falling";
-                    print(f"Animation changed to {self.animation}!");
-                    self.update_sprite();
+                    self.set_anim("falling")
 
         if self.animation == "walking":
             if self.direction == DIR_LEFT: # Walk left
@@ -243,22 +228,21 @@ class App():
     def change_action(self):
         # If physics are not applied, change animation and direction
         if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen" and self.animation != "jumping":
-            old_anim = self.animation;
             old_dir = self.direction;
+            new_anim = self.animation;
 
             if self.animation == "edge" and random.choice([0, 1]) == 0: # Drop down from edge
-                self.animation = "falling";
+                new_anim = "falling";
                 self.direction = DIR_DOWN;
                 self.x_vel = 0;
                 self.y_vel = 0;
                 self.window_y += 41;
                 self.set_ofs(0, 0);
             else:
-                old_anim = self.animation;
-                self.animation = random.choice(config[self.mood]); # Randomize animation
+                new_anim = random.choice(config[self.mood]); # Randomize animation
 
-                if self.animation == "edge" and self.window_y + config['height'] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
-                    self.animation = old_anim;
+                if new_anim == "edge" and self.window_y + config['height'] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
+                    new_anim = self.animation;
                 
                 self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]); # More likely to go left or right than up or down
 
@@ -270,13 +254,10 @@ class App():
                 if "nodir" in config["sprites"][self.animation]: # No directions, set to down
                     self.direction = DIR_DOWN;
             
-            if self.animation != old_anim:
-                print(f"Animation changed to {self.animation}!");
-            
             if self.direction != old_dir:
                 print(f"Direction changed to {dirs[self.direction]}!");
 
-            self.update_sprite();
+            self.set_anim(new_anim);
             self.update_pos();
         
         self.root.after(random.randint(3000, 8000), self.change_action);
@@ -306,9 +287,7 @@ class App():
     
     def unfall(self): # Wake up!
         if self.animation == "fallen":
-            self.animation = "idle";
-            print(f"Animation changed to {self.animation}!");
-            self.update_sprite();
+            self.set_anim("idle");
     
     def create_images(self): # Load images into dictionary
         self.images = {};
@@ -324,9 +303,7 @@ class App():
         self.offset_y = event.y;
         self.x_vel = 0;
         self.y_vel = 0;
-        self.animation = "grabbed";
-        print(f"Animation changed to {self.animation}!");
-        self.update_sprite();
+        self.set_anim("grabbed");
 
     def stop_move(self, event): # Dragging has stopped, you are now falling :D
         self.offset_x = None;
@@ -334,9 +311,7 @@ class App():
         if self.direction == 1:
             self.direction = 3;
         self.was_grabbed = True;
-        self.animation = "falling";
-        print(f"Animation changed to {self.animation}!");
-        self.update_sprite();
+        self.set_anim("falling");
 
     def do_move(self, event): # You are being dragged
         deltax = event.x - self.offset_x;
@@ -354,6 +329,17 @@ class App():
             self.win_ofs_x = x;
             self.win_ofs_y = y;
             self.update_pos();
+    
+    def set_anim(self, new_anim):
+        if new_anim != self.animation:
+            if new_anim == "edge":
+                self.set_ofs(0, 41);
+            else:
+                self.set_ofs(0, 0);
+
+            self.animation = new_anim;
+            print(f"Animation changed to {new_anim}!");
+            self.update_sprite();
 
     def close(self, event):
         self.root.destroy();
