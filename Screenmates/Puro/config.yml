@@ -14,8 +14,7 @@ moods:
   - active
 #  - debug
 debug:
-  - edge
-  - idle
+  - jumping
 sleeping:
   - tail
   - sleeping
