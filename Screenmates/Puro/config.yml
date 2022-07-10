@@ -14,7 +14,7 @@ moods:
   - active
 #  - debug
 debug:
-  - jumping
+  - sweeping
 sleeping:
   - tail
   - sleeping
@@ -57,20 +57,20 @@ sprites:
         - Falling/Left/2.gif
         - Falling/Left/1.gif
       up:
-        - Falling/Up/0.gif
-        - Falling/Up/1.gif
-        - Falling/Up/2.gif
-        - Falling/Up/1.gif
+        - Falling/Left/0.gif
+        - Falling/Left/1.gif
+        - Falling/Left/2.gif
+        - Falling/Left/1.gif
       right:
         - Falling/Right/0.gif
         - Falling/Right/1.gif
         - Falling/Right/2.gif
         - Falling/Right/1.gif
       down:
-        - Falling/Down/0.gif
-        - Falling/Down/1.gif
-        - Falling/Down/2.gif
-        - Falling/Down/1.gif
+        - Falling/Right/0.gif
+        - Falling/Right/1.gif
+        - Falling/Right/2.gif
+        - Falling/Right/1.gif
   fallen:
     fps: 1
     frames: 1
@@ -78,11 +78,11 @@ sprites:
       left:
         - Fallen/Left.gif
       up:
-        - Fallen/Up.gif
+        - Fallen/Left.gif
       right:
         - Fallen/Right.gif
       down:
-        - Fallen/Down.gif
+        - Fallen/Right.gif
   idle:
     fps: 3
     frames: 1
@@ -126,11 +126,11 @@ sprites:
       left:
         - Jumping/Left.gif
       up:
-        - Jumping/Up.gif
+        - Jumping/Left.gif
       right:
         - Jumping/Right.gif
       down:
-        - Jumping/Down.gif
+        - Jumping/Right.gif
   edge:
     fps: 5
     frames: 4
@@ -216,3 +216,19 @@ sprites:
         - Pre-Sleep/2.gif
         - Pre-Sleep/2.gif
         - Pre-Sleep/3.gif
+  sweeping:
+    fps: 2
+    frames: 2
+    directions:
+      left:
+        - Sweeping/Left/0.gif
+        - Sweeping/Left/1.gif
+      up:
+        - Sweeping/Left/0.gif
+        - Sweeping/Left/1.gif
+      right:
+        - Sweeping/Right/0.gif
+        - Sweeping/Right/1.gif
+      down:
+        - Sweeping/Right/0.gif
+        - Sweeping/Right/1.gif
