@@ -1,5 +1,5 @@
 rem pip install pyinstaller
-pyinstaller --name="Open Screenmate" ^
+pyinstaller --name="Open-Screenmate" ^
             --icon="file.ico" ^
             --add-data="Screenmates;Screenmates" ^
             --add-data="global.yml;." ^
@@ -13,5 +13,5 @@ pyinstaller --name="Kill All Screenmates" ^
             --noupx ^
             --clean ^
             kill.pyw
-xcopy ".\dist\Kill All Screenmates" ".\dist\Open Screenmate" /s /y /f
+xcopy ".\dist\Kill All Screenmates" ".\dist\Open-Screenmate" /s /y /f
 rmdir /s /q ".\dist\Kill All Screenmates"
