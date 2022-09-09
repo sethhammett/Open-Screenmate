@@ -14,7 +14,13 @@ moods:
   - active
 #  - debug
 debug:
-  - sweeping
+  - walking
+  - walking
+  - jumping
+  - jumping
+  - spinning
+  - edge
+  - sleeping
 sleeping:
   - tail
   - sleeping
