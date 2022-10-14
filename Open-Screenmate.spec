@@ -37,7 +37,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='file.ico',
+    icon=['file.ico'],
 )
 coll = COLLECT(
     exe,

@@ -1,3 +1,4 @@
+@echo off
 rem pip install pyinstaller
 pyinstaller --name="Open-Screenmate" ^
             --icon="file.ico" ^
