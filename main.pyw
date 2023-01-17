@@ -1,346 +1,378 @@
+DEBUG = True
+
 # Run .\prereqs.cmd to install these
-import tkinter as tk # pip install tk
-import win32gui # pip install pywin32
-import win32api
-import win32con
+from tendo import singleton # pip install tendo
 from ruamel.yaml import YAML # pip install ruamel.yaml
-import random
+import tkinter as tk, tkinter.messagebox # pip install tk
+import win32gui # pip install pywin32
+import sys, random
+
+# Verify there is only one instance
+try: singleton.SingleInstance()
+except:
+    tkinter.messagebox.showinfo(title="Important information!", message="Open-Screenmate is already running! Use the control panel to spawn a new screenmate.")
+    sys.exit()
 
 # Direction constants
-DIR_LEFT = 0;
-DIR_UP = 1;
-DIR_RIGHT = 2;
-DIR_DOWN = 3;
+DIR_LEFT, DIR_UP, DIR_RIGHT, DIR_DOWN = range(4)
+dir_strings = [ "left", "up", "right", "down" ]
 
-# Map directions to strings
-dirs = [
-    "left",
-    "up",
-    "right",
-    "down",
-];
+class ControlPanel:
+    def __init__(self, root):
+        self.root = root
 
-# Load global config
-yaml = YAML(typ="safe");
-global_data = {};
+        yaml = YAML(typ="safe")
 
-with open("global.yml", "r") as f:
-    global_data = yaml.load(f.read());
+        # Load global config
+        self.global_data = {}
+        with open("global.yml", "r") as f:
+            self.global_data = yaml.load(f.read())
 
-basedir = f"Screenmates/{global_data['mate']}";
-spritedir = f"{basedir}/sprites";
+        self.basedir = f"Screenmates/{self.global_data['mate']}"
 
-# Load character config
-config = {};
+        # Load character config
+        self.config = {}
+        with open(f"{self.basedir}/config.yml", "r") as f:
+            self.config = yaml.load(f.read())
 
-with open(f"{basedir}/config.yml", "r") as f:
-    config = yaml.load(f.read());
+        self.screenmates = []
 
-# Get window root
-def get_root(hwnd):
-    while win32gui.GetParent(hwnd) != 0:
-        hwnd = win32gui.GetParent(hwnd);
-    
-    return hwnd;
+        self.lbl_title = tk.Label(self.root, text="Open-Screenmate Control Panel")
+        self.lbl_title.pack()
 
-class App():
-    def __init__(self):
-        self.root = tk.Tk();
+        self.lbl_cur = tk.Label(self.root, text=f"Current screenmate: {self.global_data['mate']}")
+        self.lbl_cur.pack()
+
+        self.btn_new = tk.Button(self.root, text="Spawn New", command=self.spawn_new)
+        self.btn_new.pack()
+
+        self.btn_delrand = tk.Button(self.root, text="Delete Random", command=self.delete_rand)
+        self.btn_delrand.pack()
+
+        self.btn_delall = tk.Button(self.root, text="Delete All", command=self.delete_all)
+        self.btn_delall.pack()
+
+        self.btn_quit = tk.Button(self.root, text="Quit", command=self.quit)
+        self.btn_quit.pack()
+
+        self.root.lift()
+        self.root.iconbitmap("file.ico")
+        self.root.title("Control Panel")
+
+    # Spawn a new screenmate
+    def spawn_new(self): self.screenmates.append(Screenmate(tk.Toplevel(), self.global_data, self.config, self.basedir))
+
+    # Delete a random screenmate
+    def delete_rand(self):
+        if len(self.screenmates) > 0:
+            to_delete = random.choice(self.screenmates)
+            to_delete.delete()
+            self.screenmates.remove(to_delete)
+
+    # Delete all screenmates
+    def delete_all(self):
+        for instance in self.screenmates: instance.delete()
+        self.screenmates = []
+
+    # Quit the program
+    def quit(self): sys.exit()
+
+class Screenmate:
+    def __init__(self, root, global_data, config, basedir):
+        self.root, self.global_data, self.config, self.basedir = root, global_data, config, basedir
 
         # Put window in random position above screen
-        self.window_x = random.randint(0, self.root.winfo_screenwidth() - config['width']);
-        self.window_y = -config['height'];
+        self.window_x = random.randint(0, self.root.winfo_screenwidth() - self.config["width"])
+        self.window_y = -self.config["height"] + 10
 
-        self.win_ofs_x = 0;
-        self.win_ofs_y = 0;
+        # Window offset for sitting on edge
+        self.win_ofs_x, self.win_ofs_y = 0, 0
 
-        self.was_grabbed = False;
+        self.was_grabbed = False
+        self.old_hwnd, self.hwnd, self.root_hwnd = 0, 0, 0
 
-        self.old_hwnd = 0;
-        self.hwnd = 0;
-        self.root_hwnd = 0;
+        self.frame = 0 # Current frame
 
-        self.tick = 0;
-
-        self.animation = "falling";
-        self.direction = DIR_DOWN;
-        self.mood = config['moods'][0];
-
-        self.cur_image = "";
+        self.animation, self.direction, self.mood = "falling", DIR_DOWN, self.config["moods"][0]
+        self.cur_image = ""
 
         # Reset velocity
-        self.x_vel = 0;
-        self.y_vel = 0;
+        self.x_vel, self.y_vel = 0, 0
 
-        self.create_images();
+        self.create_images()
 
         # Create transparent image and resize window to fit it
-        self.label = tk.Label(self.root, bg=config['transparent'], borderwidth=0);
-        self.root.overrideredirect(True);
-        self.root.geometry(f"{config['width']}x{config['height']}");
-
-        # Update thingies
-        self.update_pos();
-        self.update_sprite();
-
-        # Idk what this does
-        self.root.lift();
-
-        # Set some window info
-        self.root.wm_attributes("-topmost", True);
-        self.root.wm_attributes("-transparentcolor", config['transparent']);
-        self.root.iconphoto(False, tk.PhotoImage(file=f"{basedir}/{config['icon']}"));
-        self.root.title(config['name']);
+        self.label = tk.Label(self.root, bg=self.config["transparent"], borderwidth=0)
+        self.label.pack(fill=tk.BOTH, expand=True)
 
         # Add mouse binds
-        self.label.bind("<ButtonPress-1>", self.start_move);
-        self.label.bind("<ButtonRelease-1>", self.stop_move);
-        self.label.bind("<B1-Motion>", self.do_move);
-        self.label.bind("<Double-Button-3>", self.close);
+        self.label.bind("<ButtonPress-1>", self.start_move)
+        self.label.bind("<ButtonRelease-1>", self.stop_move)
+        self.label.bind("<B1-Motion>", self.do_move)
+        self.label.bind("<Double-Button-3>", self.delete)
 
-        # More stuff
-        self.label.pack(fill=tk.BOTH, expand=True);
-        self.frame();
-        self.change_action();
-        self.change_mood();
+        # Window size and bring to front
+        self.root.overrideredirect(True)
+        self.root.geometry(f"{self.config['width']}x{self.config['height']}")
+        self.root.lift()
 
-        self.root.mainloop();
+        # Update thingies
+        self.update_pos()
+        self.update_sprite()
+
+        # Set some window info or something
+        self.root.wm_attributes("-topmost", True)
+        self.root.wm_attributes("-transparentcolor", self.config["transparent"])
+        self.root.iconphoto(False, tk.PhotoImage(file=f"{basedir}/{self.config['icon']}"))
+        self.root.title(self.config["name"])
+
+        # Start loops
+        self.tick()
+        self.change_action()
+        self.change_mood()
     
-    def frame(self): # Main loop thingy
-        self.update_sprite();
+    # Main loop thingy
+    def tick(self):
+        self.update_sprite()
 
-        if self.animation == "falling" or self.animation == "jumping": # Apply gravity and collision
-            if self.animation == "jumping" and self.window_y < 0: # Hit head on top of screen
-                self.y_vel = 5;
-                self.x_vel /= 2;
+        # Apply gravity and collision
+        if self.animation == "falling" or self.animation == "jumping":
+            # Hit head on top of screen
+            if self.animation == "jumping" and self.window_y < 0:
+                self.y_vel = 5
+                self.x_vel /= 2
             
             # Do some movement stuff
-            self.old_window_y = self.window_y;
-            self.window_x += self.x_vel;
-            self.window_y += self.y_vel;
+            self.old_window_y = self.window_y
+            self.window_x += self.x_vel
+            self.window_y += self.y_vel
 
             # If outside screen then wrap around
-            if self.window_x >= self.root.winfo_screenwidth():
-                self.window_x = -config['width'];
+            if self.window_x >= self.root.winfo_screenwidth(): self.window_x = -self.config["width"]
+            if self.window_x + self.config["width"] < 0: self.window_x = self.root.winfo_screenwidth()
 
-            if self.window_x + config['width'] < 0:
-                self.window_x = self.root.winfo_screenwidth();
-
-            self.update_pos();
-            self.y_vel += config['gravity'];
+            self.update_pos()
+            self.y_vel += self.config["gravity"]
 
             # Check what window the sprite is touching
-            x = round(self.window_x + config['width'] / 2 + self.win_ofs_x);
-            y = round(self.window_y + config['height'] + self.win_ofs_y);
-            self.old_hwnd = self.hwnd;
-            self.old_root_hwnd = self.root_hwnd;
-            self.hwnd = win32gui.WindowFromPoint((x, y));
+            x = round(self.window_x + self.config["width"] / 2 + self.win_ofs_x)
+            y = round(self.window_y + self.config["height"] + self.win_ofs_y)
+            self.old_hwnd, self.old_root_hwnd = self.hwnd, self.root_hwnd
+            self.hwnd = win32gui.WindowFromPoint((x, y))
 
             # Only get the root window when touching a new window to save cycles
             if self.hwnd != self.old_hwnd:
-                if self.hwnd != 0:
-                    self.root_hwnd = get_root(self.hwnd);
-                else:
-                    self.root_hwnd = 0;
+                if self.hwnd != 0: self.root_hwnd = self.get_root(self.hwnd)
+                else: self.root_hwnd = 0
             
             # If was grabbed, match old and new HWNDs
             if self.was_grabbed:
-                self.old_hwnd = self.hwnd;
-                self.old_root_hwnd = self.root_hwnd;
-                self.was_grabbed = False;
+                self.old_hwnd, self.old_root_hwnd = self.hwnd, self.root_hwnd
+                self.was_grabbed = False
 
-            if self.window_y + config['height'] >= self.root.winfo_screenheight(): # You are on the bottom of the screen.
-                self.window_y = self.root.winfo_screenheight() - config['height'];
-                self.x_vel = 0;
-                self.update_pos();
-                self.set_anim("fallen");
-                self.root.after(1000, self.unfall);
+            if self.window_y + self.config["height"] >= self.root.winfo_screenheight(): # You are on the bottom of the screen.
+                self.window_y = self.root.winfo_screenheight() - self.config["height"]
+                self.x_vel = 0
+                self.update_pos()
+                self.set_anim("fallen")
+                self.root.after(1000, self.unfall)
             elif self.root_hwnd != 0: # Are you touching a window?
                 # If so, is the window a window and visible?
                 if win32gui.IsWindow(self.root_hwnd) and win32gui.IsWindowVisible(self.root_hwnd) and not win32gui.IsIconic(self.root_hwnd):
-                    self.win_rect = win32gui.GetWindowRect(self.root_hwnd);
+                    self.win_rect = win32gui.GetWindowRect(self.root_hwnd)
 
                     # Did your feet touch the title bar?
-                    if self.old_window_y + config['height'] < self.win_rect[1] and self.window_y + config['height'] >= self.win_rect[1]:
-                        self.window_y = self.win_rect[1] - config['height'];
-                        self.update_pos();
-                        self.set_anim("fallen");
-                        self.x_vel = 0;
-                        self.root.after(1000, self.unfall);
+                    if self.old_window_y + self.config["height"] < self.win_rect[1] and self.window_y + self.config["height"] >= self.win_rect[1]:
+                        self.window_y = self.win_rect[1] - self.config["height"]
+                        self.update_pos()
+                        self.set_anim("fallen")
+                        self.x_vel = 0
+                        self.root.after(1000, self.unfall)
         elif self.animation != "grabbed":
-            if self.root_hwnd != 0 and self.window_y + config['height'] < self.root.winfo_screenheight(): # Are you touching a window?
+            # Are you touching a window?
+            if self.root_hwnd != 0 and self.window_y + self.config["height"] < self.root.winfo_screenheight():
                 # If so, is the window a window and visible?
                 if win32gui.IsWindow(self.root_hwnd) and win32gui.IsWindowVisible(self.root_hwnd) and not win32gui.IsIconic(self.root_hwnd):
-                    rect = win32gui.GetWindowRect(self.root_hwnd);
+                    rect = win32gui.GetWindowRect(self.root_hwnd)
 
-                    if rect == self.win_rect: # The window didn't move
-                        x = round(self.window_x + config['width'] / 2 + self.win_ofs_x);
-                        y = round(self.window_y + config['height'] + self.win_ofs_y);
+                    # The window didn't move
+                    if rect == self.win_rect:
+                        x = round(self.window_x + self.config["width"] / 2 + self.win_ofs_x)
+                        y = round(self.window_y + self.config["height"] + self.win_ofs_y)
 
                         # The window didn't move but you aren't touching it anymore, meaning it is now behind another window.
-                        if get_root(win32gui.WindowFromPoint((x, y))) != self.hwnd:
-                            self.y_vel = 0;
-                            self.set_anim("falling");
-                    elif rect[1] < self.win_rect[1] + global_data['title_glue']: # The window moved
-                        self.window_x += rect[0] - self.win_rect[0];
-                        self.window_y = rect[1] - config['height'];
-                        self.update_pos();
-                        self.win_rect = rect;
+                        if self.get_root(win32gui.WindowFromPoint((x, y))) != self.hwnd:
+                            self.y_vel = 0
+                            self.set_anim("falling")
+                    elif rect[1] < self.win_rect[1] + self.global_data["title_glue"]: # The window moved
+                        self.window_x += rect[0] - self.win_rect[0]
+                        self.window_y = rect[1] - self.config["height"]
+                        self.update_pos()
+                        self.win_rect = rect
                     elif rect[1] > self.win_rect[1]: # The window moved past the glue threshold so you are now falling :D
-                        self.y_vel = 0;
-                        self.set_anim("falling");
+                        self.y_vel = 0
+                        self.set_anim("falling")
                 else: # The window has been closed, you are now falling
-                    self.y_vel = 0;
+                    self.y_vel = 0
                     self.set_anim("falling")
 
         if self.animation == "walking":
-            if self.direction == DIR_LEFT: # Walk left
-                self.window_x -= config['walk_speed'];
-                self.update_pos();
+            # Walk left
+            if self.direction == DIR_LEFT:
+                self.window_x -= self.config["walk_speed"]
+                self.update_pos()
 
                 # You are near a window edge, reverse!
-                if self.window_x + config['width'] / 2 < self.win_rect[0]:
-                    self.direction = DIR_RIGHT;
-                    self.update_sprite();
+                if self.window_x + self.config["width"] / 2 < self.win_rect[0]:
+                    self.direction = DIR_RIGHT
+                    self.update_sprite()
                 
                 # Wrap around screen
                 if self.window_x >= self.root.winfo_screenwidth():
-                    self.window_x = -config['width'];
-                    self.update_pos();
-            if self.direction == DIR_RIGHT: # Walk right
-                self.window_x += config['walk_speed'];
-                self.update_pos();
+                    self.window_x = -self.config["width"]
+                    self.update_pos()
+            
+            # Walk right
+            if self.direction == DIR_RIGHT:
+                self.window_x += self.config["walk_speed"]
+                self.update_pos()
 
                 # You are near a window edge, reverse!
-                if self.window_x + config['width'] / 2 > self.win_rect[3]:
-                    self.direction = DIR_LEFT;
-                    self.update_sprite();
+                if self.window_x + self.config["width"] / 2 > self.win_rect[3]:
+                    self.direction = DIR_LEFT
+                    self.update_sprite()
                 
                 # Wrap around screen
-                if self.window_x + config['width'] < 0:
-                    self.window_x = self.root.winfo_screenwidth();
-                    self.update_pos();
+                if self.window_x + self.config["width"] < 0:
+                    self.window_x = self.root.winfo_screenwidth()
+                    self.update_pos()
 
-        self.tick += 1;
+        self.frame += 1
 
-        self.root.after(16, self.frame); # Repeat 60 times per second
+        self.root.after(16, self.tick) # Repeat 60 times per second
 
     def change_action(self):
         # If physics are not applied, change animation and direction
         if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen" and self.animation != "jumping":
-            old_dir = self.direction;
-            new_anim = random.choice(config[self.mood]); # Randomize animation
+            old_dir = self.direction
+            new_anim = random.choice(self.config[self.mood]) # Randomize animation
 
-            if new_anim == "edge" and self.window_y + config['height'] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
-                new_anim = self.animation;
+            if new_anim == "edge" and self.window_y + self.config["height"] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
+                new_anim = self.animation
             
-            self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]); # More likely to go left or right than up or down
+            self.direction = random.choice([DIR_LEFT, DIR_LEFT, DIR_RIGHT, DIR_RIGHT, DIR_UP, DIR_DOWN]) # More likely to go left or right than up or down
 
             if new_anim == "jumping":
-                self.direction = random.choice([DIR_LEFT, DIR_RIGHT]); # Only go left or right
-                self.y_vel = -10;
-                self.x_vel = (self.direction - 1) * 10;
+                self.direction = random.choice([DIR_LEFT, DIR_RIGHT])
+                self.x_vel, self.y_vel = (self.direction - 1) * 10, -10
 
-            if "nodir" in config["sprites"][self.animation]: # No directions, set to down
-                self.direction = DIR_DOWN;
-            
-            if self.direction != old_dir:
-                print(f"Direction changed to {dirs[self.direction]}!");
+            # No directions, set to down
+            if "nodir" in self.config["sprites"][self.animation]: self.direction = DIR_DOWN
 
-            if self.animation == "edge" and random.choice([0, 0, 1]) == 1: # Drop down from edge
-                new_anim = "falling";
-                self.direction = DIR_DOWN;
-                self.x_vel = 0;
-                self.y_vel = 0;
-                self.window_y += 41;
-                self.set_ofs(0, 0);
+            # Drop down from edge
+            if self.animation == "edge" and random.choice([0, 0, 1]) == 1:
+                new_anim = "falling"
+                self.direction = DIR_DOWN
+                self.x_vel, self.y_vel = 0, 0
+                self.window_y += 41
+                self.set_ofs(0, 0)
             
-            self.set_anim(new_anim);
-            self.update_pos();
+            if self.direction != old_dir and DEBUG: print(f"Direction changed to {dir_strings[self.direction]}!")
+            
+            self.set_anim(new_anim)
+            self.update_pos()
         
-        self.root.after(random.randint(3000, 8000), self.change_action);
+        self.root.after(random.randint(3000, 8000), self.change_action)
     
     def change_mood(self):
-        if self.window_x + config['width'] < 0 or self.window_x >= self.root.winfo_screenwidth():
-            self.mood = "outside_screen";
-        else:
-            self.mood = random.choice(config['moods']);
+        if self.window_x + self.config["width"] < 0 or self.window_x >= self.root.winfo_screenwidth(): self.mood = "outside_screen"
+        else: self.mood = random.choice(self.config["moods"])
         
-        print(f"Mood changed to {self.mood}!");
+        if DEBUG: print(f"Mood changed to {self.mood}!")
         
-        self.root.after(random.randint(20000, 30000), self.change_mood);
+        self.root.after(random.randint(20000, 30000), self.change_mood)
     
-    def update_sprite(self): # Find the correct image for animation, direction, and frame
-        dir_str = dirs[self.direction];
+    # Find the correct image for animation, direction, and frame
+    def update_sprite(self):
+        dir_str = dir_strings[self.direction]
 
-        if "nodir" in config["sprites"][self.animation]: # If there are no directions
-            dir_str = "all";
+        # If there are no directions
+        if "nodir" in self.config["sprites"][self.animation]: dir_str = "all"
         
-        new_image = config["sprites"][self.animation]["directions"][dir_str][round(self.tick * 16 / 1000 * config["sprites"][self.animation]["fps"]) % config["sprites"][self.animation]["frames"]];
+        new_image = self.config["sprites"][self.animation]["directions"][dir_str][round(self.frame * 16 / 1000 * self.config["sprites"][self.animation]["fps"]) % self.config["sprites"][self.animation]["frames"]]
 
-        if self.cur_image != new_image: # Only update the image if it changed
+        # Only update the image if it changed
+        if self.cur_image != new_image:
             self.cur_image = new_image
-            self.label.configure(image=self.images[self.cur_image]);
-            self.label.image = self.images[self.cur_image];
+            self.label.configure(image=self.images[self.cur_image])
+            self.label.image = self.images[self.cur_image]
     
-    def unfall(self): # Wake up!
-        if self.animation == "fallen":
-            self.set_anim("idle");
+    # Wake up!
+    def unfall(self):
+        if self.animation == "fallen": self.set_anim("idle")
     
-    def create_images(self): # Load images into dictionary
-        self.images = {};
+    # Load images into dictionary
+    def create_images(self):
+        self.images = {}
 
-        for key in config['sprites'].keys(): # Every animation
-            for dir in config['sprites'][key]['directions']: # Every direction
-                for i in config['sprites'][key]['directions'][dir]: # Every frame
+        for key in self.config["sprites"].keys(): # Every animation
+            for dir in self.config["sprites"][key]["directions"]: # Every direction
+                for i in self.config["sprites"][key]["directions"][dir]: # Every frame
                     if not i in self.images:
-                        self.images[i] = tk.PhotoImage(file=f"{spritedir}/{i}");
+                        self.images[i] = tk.PhotoImage(file=f"{self.basedir}/sprites/{i}")
 
-    def start_move(self, event): # Dragging has started
-        self.offset_x = event.x;
-        self.offset_y = event.y;
-        self.x_vel = 0;
-        self.y_vel = 0;
-        self.set_anim("grabbed");
+    # Dragging has started
+    def start_move(self, event):
+        self.offset_x, self.offset_y = event.x, event.y
+        self.x_vel, self.y_vel = 0, 0
+        self.set_anim("grabbed")
 
-    def stop_move(self, event): # Dragging has stopped, you are now falling :D
-        self.offset_x = None;
-        self.offset_y = None;
-        if self.direction == 1:
-            self.direction = 3;
-        self.was_grabbed = True;
-        self.set_anim("falling");
+    # Dragging has stopped, you are now falling :D
+    def stop_move(self, event):
+        self.offset_x, self.offset_y = 0, 0
+        if self.direction == 1: self.direction = 3
+        self.was_grabbed = True
+        self.set_anim("falling")
 
-    def do_move(self, event): # You are being dragged
-        deltax = event.x - self.offset_x;
-        deltay = event.y - self.offset_y;
-        self.window_x = self.root.winfo_x() + deltax;
-        self.window_y = self.root.winfo_y() + deltay;
-        self.update_pos();
+    # You are being dragged
+    def do_move(self, event):
+        deltax, deltay = event.x - self.offset_x, event.y - self.offset_y
+        self.window_x, self.window_y = self.root.winfo_x() + deltax, self.root.winfo_y() + deltay
+        self.update_pos()
     
+    # Update the window position
     def update_pos(self):
-        self.root.geometry(f"+{round(self.window_x + self.win_ofs_x)}+{round(self.window_y + self.win_ofs_y)}");
+        self.root.geometry(f"+{round(self.window_x + self.win_ofs_x)}+{round(self.window_y + self.win_ofs_y)}")
     
+    # Set the visual offset
     def set_ofs(self, x, y):
         if self.win_ofs_x != x or self.win_ofs_y != y:
-            print("Offset updated!");
-            self.win_ofs_x = x;
-            self.win_ofs_y = y;
-            self.update_pos();
+            if DEBUG: print("Offset updated!")
+            self.win_ofs_x, self.win_ofs_y = x, y
+            self.update_pos()
     
+    # Set the animation
     def set_anim(self, new_anim):
         if new_anim != self.animation:
-            if new_anim == "edge":
-                self.set_ofs(0, 41);
-            else:
-                self.set_ofs(0, 0);
+            if new_anim == "edge": self.set_ofs(0, 41)
+            else: self.set_ofs(0, 0)
 
-            self.animation = new_anim;
-            print(f"Animation changed to {new_anim}!");
-            self.update_sprite();
+            self.animation = new_anim
+            if DEBUG: print(f"Animation changed to {new_anim}!")
+            self.update_sprite()
 
-    def close(self, event):
-        self.root.destroy();
+    # Delete this screenmate
+    def delete(self): self.root.destroy()
+    
+    # Get window root
+    def get_root(self, hwnd):
+        while win32gui.GetParent(hwnd) != 0: hwnd = win32gui.GetParent(hwnd)
+        return hwnd
+
+def main():
+    root = tk.Tk()
+    ControlPanel(root);
+    root.mainloop()
 
 if __name__ == "__main__":
-    app = App();
+    main()

@@ -5,3 +5,4 @@ pip install tk
 pip install pywin32
 pip install pyinstaller
 pip install psutil
+pip install tendo

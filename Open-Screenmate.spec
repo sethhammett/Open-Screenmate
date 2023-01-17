@@ -8,7 +8,7 @@ a = Analysis(
     ['main.pyw'],
     pathex=[],
     binaries=[],
-    datas=[('Screenmates', 'Screenmates'), ('global.yml', '.')],
+    datas=[('Screenmates', 'Screenmates'), ('global.yml', '.'), ('file.ico', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
