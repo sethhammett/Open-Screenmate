@@ -1,0 +1,133 @@
+---
+name: Mario (Super Mario World)
+description: Mario from Super Mario World
+width: 50
+height: 62
+gravity: .5
+walk_speed: 2
+transparent: "#ff00ff"
+icon: "icon.png"
+moods:
+  - passive
+  - active
+  - active
+#  - debug
+debug:
+  - edge
+passive:
+  - idle
+  - walking
+  - walking
+  - edge
+  - edge
+active:
+  - walking
+  - jumping
+  - spinning
+  - edge
+outside_screen:
+  - walking
+  - walking
+  - jumping
+sprites:
+  grabbed:
+    fps: 10
+    frames: 4
+    nodir: True
+    directions:
+      all:
+        - Grabbed/0.gif
+        - Grabbed/1.gif
+        - Grabbed/0.gif
+        - Grabbed/2.gif
+  falling:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Falling/Left.gif
+      up:
+        - Falling/Left.gif
+      right:
+        - Falling/Right.gif
+      down:
+        - Falling/Right.gif
+  fallen:
+    fps: 1
+    frames: 1
+    offset: 8
+    directions:
+      left:
+        - Fallen/Left.gif
+      up:
+        - Fallen/Left.gif
+      right:
+        - Fallen/Right.gif
+      down:
+        - Fallen/Right.gif
+  idle:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Idle/Left.gif
+      up:
+        - Idle/Up.gif
+      right:
+        - Idle/Right.gif
+      down:
+        - Idle/Down.gif
+  walking:
+    fps: 10
+    frames: 4
+    directions:
+      left:
+        - Walking/Left/0.gif
+        - Walking/Left/1.gif
+        - Walking/Left/2.gif
+        - Walking/Left/1.gif
+      up:
+        - Walking/Up/0.gif
+        - Walking/Up/1.gif
+        - Walking/Up/0.gif
+        - Walking/Up/2.gif
+      right:
+        - Walking/Right/0.gif
+        - Walking/Right/1.gif
+        - Walking/Right/2.gif
+        - Walking/Right/1.gif
+      down:
+        - Walking/Down/0.gif
+        - Walking/Down/1.gif
+        - Walking/Down/0.gif
+        - Walking/Down/2.gif
+  jumping:
+    fps: 1
+    frames: 1
+    directions:
+      left:
+        - Jumping/Left.gif
+      up:
+        - Jumping/Left.gif
+      right:
+        - Jumping/Right.gif
+      down:
+        - Jumping/Right.gif
+  edge:
+    fps: 1
+    frames: 1
+    nodir: True
+    offset: 14
+    directions:
+      all:
+        - Edge/0.gif
+  spinning:
+    fps: 10
+    frames: 4
+    nodir: True
+    directions:
+      all:
+        - Spinning/0.gif
+        - Spinning/1.gif
+        - Spinning/2.gif
+        - Spinning/3.gif
