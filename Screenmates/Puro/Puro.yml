@@ -14,13 +14,7 @@ moods:
   - active
 #  - debug
 debug:
-  - walking
-  - walking
-  - jumping
-  - jumping
-  - spinning
   - edge
-  - sleeping
 sleeping:
   - tail
   - sleeping
@@ -141,6 +135,7 @@ sprites:
     fps: 5
     frames: 4
     nodir: True
+    offset: 41
     directions:
       all:
         - Edge/0.gif
@@ -165,6 +160,7 @@ sprites:
     fps: 8
     frames: 15
     nodir: True
+    offset: 3
     directions:
       all:
         - Reading/0.gif

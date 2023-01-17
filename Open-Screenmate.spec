@@ -8,7 +8,7 @@ a = Analysis(
     ['main.pyw'],
     pathex=[],
     binaries=[],
-    datas=[('Screenmates', 'Screenmates'), ('global.yml', '.'), ('file.ico', '.')],
+    datas=[('Screenmates', 'Screenmates'), ('global.yml', '.'), ('icon.png', '.')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -37,7 +37,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['file.ico'],
+    icon=['icon.ico'],
 )
 coll = COLLECT(
     exe,
