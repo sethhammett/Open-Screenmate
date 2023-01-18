@@ -1,4 +1,4 @@
-DEBUG = False
+DEBUG: bool = False
 
 # Run .\prereqs.cmd to install these
 import tkinter as tk # pip install tk
@@ -7,34 +7,46 @@ import random, math
 
 # Direction constants
 DIR_LEFT, DIR_UP, DIR_RIGHT, DIR_DOWN = range(4)
-DIR_STRINGS = [ "left", "up", "right", "down" ]
+DIR_STRINGS: list(str) = [ "left", "up", "right", "down" ]
 
 class Screenmate:
-    def __init__(self, root, settings, mate_data, basedir, control_panel):
-        self.root, self.settings, self.mate_data, self.basedir, self.control_panel = root, settings, mate_data, basedir, control_panel
+    def __init__(self, root: tk.Toplevel, settings: dict, mate_data: dict, basedir: str, control_panel: object):
+        self.root: tk.Toplevel           = root
+        self.settings: dict              = settings
+        self.mate_data: dict             = mate_data
+        self.basedir: str                = basedir
+        self.control_panel: object       = control_panel
 
         # Put window in random position above screen
-        self.x_pos = random.randint(0, self.root.winfo_screenwidth() - self.mate_data["width"])
-        self.y_pos = -self.mate_data["height"] + 10
+        self.x_pos: int = random.randint(0, self.root.winfo_screenwidth() - self.mate_data["width"])
+        self.y_pos: int = -self.mate_data["height"] + 10
 
         # Window offset for sitting on edge
-        self.x_ofs, self.y_ofs = 0, 0
+        self.x_ofs: int = 0
+        self.y_ofs: int = 0
 
-        self.was_grabbed = False
-        self.hwnd_old, self.hwnd, self.root_hwnd = 0, 0, 0
+        self.was_grabbed: bool = False
 
-        self.frame = 0 # Current frame
+        # HWND means Handle to a WiNDow
+        self.hwnd_old: int  = 0
+        self.hwnd: int      = 0
+        self.root_hwnd: int = 0
 
-        self.animation, self.direction, self.mood = "falling", DIR_DOWN, self.mate_data["moods"][0]
-        self.cur_image = ""
+        self.frame: int = 0 # Current frame
+
+        self.animation: str = "falling"
+        self.direction: int = DIR_DOWN
+        self.mood: str      = self.mate_data["moods"][0]
+        self.cur_image: str = ""
 
         # Reset velocity
-        self.x_vel, self.y_vel = 0, 0
+        self.x_vel: int = 0
+        self.y_vel: int = 0
 
         self.create_images()
 
         # Create transparent image and resize window to fit it
-        self.label = tk.Label(self.root, bg=self.mate_data["transparent"], borderwidth=0)
+        self.label: tk.Label = tk.Label(self.root, bg=self.mate_data["transparent"], borderwidth=0)
         self.label.pack(fill=tk.BOTH, expand=True)
 
         # Add mouse binds
@@ -55,6 +67,7 @@ class Screenmate:
         # Set some window info or something
         self.root.wm_attributes("-topmost", True)
         self.root.wm_attributes("-transparentcolor", self.mate_data["transparent"])
+        self.root.wm_attributes("-toolwindow", True)
         self.root.iconphoto(False, tk.PhotoImage(file=f"{basedir}/{self.mate_data['icon']}"))
         self.root.title(self.mate_data["name"])
 
@@ -93,8 +106,8 @@ class Screenmate:
                 self.fall()
             elif (self.x_old != self.x_pos) or (self.y_old != self.y_pos):
                 # Check what window the sprite is touching
-                x = round(self.x_pos + self.mate_data["width"] / 2 + self.x_ofs)
-                y = round(self.y_pos + self.mate_data["height"] + self.y_ofs)
+                x: int = round(self.x_pos + self.mate_data["width"] / 2 + self.x_ofs)
+                y: int = round(self.y_pos + self.mate_data["height"] + self.y_ofs)
                 self.hwnd_old, self.root_hwnd_old = self.hwnd, self.root_hwnd
                 self.hwnd = win32gui.WindowFromPoint((x, y))
 
@@ -125,12 +138,12 @@ class Screenmate:
             if self.root_hwnd != 0 and self.y_pos + self.mate_data["height"] < self.root.winfo_screenheight():
                 # If so, is the window a window and visible?
                 if win32gui.IsWindow(self.root_hwnd) and win32gui.IsWindowVisible(self.root_hwnd) and not win32gui.IsIconic(self.root_hwnd):
-                    rect = win32gui.GetWindowRect(self.root_hwnd)
+                    rect: tuple = win32gui.GetWindowRect(self.root_hwnd)
 
                     # The window didn't move
                     if rect == self.win_rect:
-                        x = round(self.x_pos + self.mate_data["width"] / 2 + self.x_ofs)
-                        y = round(self.y_pos + self.mate_data["height"] + self.y_ofs)
+                        x: int = round(self.x_pos + self.mate_data["width"] / 2 + self.x_ofs)
+                        y: int = round(self.y_pos + self.mate_data["height"] + self.y_ofs)
 
                         # The window didn't move but you aren't touching it anymore, meaning it is now behind another window.
                         if self.get_root(win32gui.WindowFromPoint((x, y))) != self.root_hwnd:
@@ -198,8 +211,8 @@ class Screenmate:
     def change_action(self):
         # If physics are not applied, change animation and direction
         if self.animation != "falling" and self.animation != "grabbed" and self.animation != "fallen" and self.animation != "jumping":
-            old_dir = self.direction
-            new_anim = random.choice(self.mate_data[self.mood]) # Randomize animation
+            old_dir: int = self.direction
+            new_anim: str = random.choice(self.mate_data[self.mood]) # Randomize animation
 
             if new_anim == "edge" and self.y_pos + self.mate_data["height"] >= self.root.winfo_screenheight(): # Can't hang over screen edge!
                 new_anim = self.animation
@@ -236,16 +249,15 @@ class Screenmate:
     
     # Find the correct image for animation, direction, and frame
     def update_sprite(self):
-        dir_str = DIR_STRINGS[self.direction]
+        dir_str: str = DIR_STRINGS[self.direction]
 
         # If there are no directions
         if "nodir" in self.mate_data["sprites"][self.animation]: dir_str = "all"
 
-        cur_anim_data = self.mate_data["sprites"][self.animation]
-        adj_frame = math.floor(self.frame * (1/60) * cur_anim_data["fps"])
-        spr_frame = adj_frame % cur_anim_data["frames"]
-
-        new_image = cur_anim_data["directions"][dir_str][spr_frame]
+        cur_anim_data: dict = self.mate_data["sprites"][self.animation]
+        adj_frame: int      = math.floor(self.frame * (1/60) * cur_anim_data["fps"])
+        spr_frame: int      = adj_frame % cur_anim_data["frames"]
+        new_image: str      = cur_anim_data["directions"][dir_str][spr_frame]
 
         # Only update the image if it changed
         if self.cur_image != new_image:
@@ -275,19 +287,19 @@ class Screenmate:
                         self.images[i] = tk.PhotoImage(file=f"{self.basedir}/sprites/{i}")
 
     # Dragging has started
-    def start_move(self, event):
+    def start_move(self, event: tk.Event):
         self.grab_x, self.grab_y = event.x, event.y
         self.x_vel, self.y_vel = 0, 0
         self.set_anim("grabbed")
 
     # You are being dragged
-    def do_move(self, event):
+    def do_move(self, event: tk.Event):
         self.x_pos = event.x_root - self.grab_x
         self.y_pos = event.y_root - self.grab_y
         self.update_pos()
 
     # Dragging has stopped, you are now falling :D
-    def stop_move(self, event):
+    def stop_move(self, event: tk.Event):
         self.grab_x, self.grab_y = 0, 0
         if self.direction == 1: self.direction = 3
         self.was_grabbed = True
@@ -298,14 +310,14 @@ class Screenmate:
         self.root.geometry(f"+{round(self.x_pos + self.x_ofs)}+{round(self.y_pos + self.y_ofs)}")
     
     # Set the visual offset
-    def set_ofs(self, x, y):
+    def set_ofs(self, x: int, y: int):
         if self.x_ofs != x or self.y_ofs != y:
             if DEBUG: print("Offset updated!")
             self.x_ofs, self.y_ofs = x, y
             self.update_pos()
     
     # Set the animation
-    def set_anim(self, new_anim):
+    def set_anim(self, new_anim: str):
         if new_anim != self.animation:
             if 'offset' in self.mate_data['sprites'][new_anim]:
                 self.set_ofs(0, self.mate_data['sprites'][new_anim]['offset'])
@@ -317,7 +329,7 @@ class Screenmate:
             self.update_sprite()
 
     # Delete this screenmate
-    def delete(self, event):
+    def delete(self, event: tk.Event):
         self.control_panel.screenmates.remove(self)
         self.root.destroy()
 
@@ -326,6 +338,8 @@ class Screenmate:
         self.root.destroy()
 
     # Get window root
-    def get_root(self, hwnd):
-        while win32gui.GetParent(hwnd) != 0: hwnd = win32gui.GetParent(hwnd)
+    def get_root(self, hwnd: int):
+        while win32gui.GetParent(hwnd) != 0:
+            hwnd = win32gui.GetParent(hwnd)
+        
         return hwnd
