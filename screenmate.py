@@ -1,17 +1,17 @@
-DEBUG = True
+DEBUG = False
 
 # Run .\prereqs.cmd to install these
 import tkinter as tk # pip install tk
 import win32gui # pip install pywin32
-import random
+import random, math
 
 # Direction constants
 DIR_LEFT, DIR_UP, DIR_RIGHT, DIR_DOWN = range(4)
 DIR_STRINGS = [ "left", "up", "right", "down" ]
 
 class Screenmate:
-    def __init__(self, root, settings, mate_data, basedir):
-        self.root, self.settings, self.mate_data, self.basedir = root, settings, mate_data, basedir
+    def __init__(self, root, settings, mate_data, basedir, control_panel):
+        self.root, self.settings, self.mate_data, self.basedir, self.control_panel = root, settings, mate_data, basedir, control_panel
 
         # Put window in random position above screen
         self.x_pos = random.randint(0, self.root.winfo_screenwidth() - self.mate_data["width"])
@@ -90,8 +90,7 @@ class Screenmate:
             if self.y_pos + self.mate_data["height"] >= self.root.winfo_screenheight(): # You are on the bottom of the screen.
                 self.y_pos = self.root.winfo_screenheight() - self.mate_data["height"]
                 self.x_vel = 0
-                self.set_anim("fallen")
-                self.root.after(1000, self.unfall)
+                self.fall()
             elif (self.x_old != self.x_pos) or (self.y_old != self.y_pos):
                 # Check what window the sprite is touching
                 x = round(self.x_pos + self.mate_data["width"] / 2 + self.x_ofs)
@@ -116,7 +115,7 @@ class Screenmate:
                             # Did your feet touch the title bar?
                             if self.y_old + self.mate_data["height"] < self.win_rect[1] and self.y_pos + self.mate_data["height"] >= self.win_rect[1]:
                                 self.y_pos = self.win_rect[1] - self.mate_data["height"]
-                                self.set_anim("fallen")
+                                self.fall()
                                 self.x_vel = 0
                                 self.root.after(1000, self.unfall)
             
@@ -134,7 +133,7 @@ class Screenmate:
                         y = round(self.y_pos + self.mate_data["height"] + self.y_ofs)
 
                         # The window didn't move but you aren't touching it anymore, meaning it is now behind another window.
-                        if self.get_root(win32gui.WindowFromPoint((x, y))) != self.hwnd:
+                        if self.get_root(win32gui.WindowFromPoint((x, y))) != self.root_hwnd:
                             self.y_vel = 0
                             self.set_anim("falling")
                     elif rect[1] < self.win_rect[1] + self.settings["title_glue"]: # The window moved
@@ -155,9 +154,15 @@ class Screenmate:
                 self.x_pos -= self.mate_data["walk_speed"]
                 self.update_pos()
 
-                # You are near a window edge, reverse!
+                    # You are near a window edge, reverse!
                 if self.x_pos + self.mate_data["width"] / 2 < self.win_rect[0]:
-                    self.direction = DIR_RIGHT
+                    if random.choice([0, 0, 1]) == 0:
+                        self.direction = DIR_RIGHT
+                    else:
+                        self.animation = "falling"
+                        self.x_vel = 0
+                        self.y_vel = 0
+
                     self.update_sprite()
                 
                 # Wrap around screen
@@ -172,7 +177,13 @@ class Screenmate:
 
                 # You are near a window edge, reverse!
                 if self.x_pos + self.mate_data["width"] / 2 > self.win_rect[3]:
-                    self.direction = DIR_LEFT
+                    if random.choice([0, 0, 1]) == 0:
+                        self.direction = DIR_LEFT
+                    else:
+                        self.x_vel = 0
+                        self.y_vel = 0
+                        self.animation = "falling"
+
                     self.update_sprite()
                 
                 # Wrap around screen
@@ -197,7 +208,7 @@ class Screenmate:
 
             if new_anim == "jumping":
                 self.direction = random.choice([DIR_LEFT, DIR_RIGHT])
-                self.x_vel, self.y_vel = (self.direction - 1) * 5, -10
+                self.x_vel, self.y_vel = (self.direction - 1) * self.mate_data["x_jump"], -self.mate_data["y_jump"]
 
             # No directions, set to down
             if "nodir" in self.mate_data["sprites"][self.animation]: self.direction = DIR_DOWN
@@ -229,14 +240,25 @@ class Screenmate:
 
         # If there are no directions
         if "nodir" in self.mate_data["sprites"][self.animation]: dir_str = "all"
-        
-        new_image = self.mate_data["sprites"][self.animation]["directions"][dir_str][round(self.frame * 16 / 1000 * self.mate_data["sprites"][self.animation]["fps"]) % self.mate_data["sprites"][self.animation]["frames"]]
+
+        cur_anim_data = self.mate_data["sprites"][self.animation]
+        adj_frame = math.floor(self.frame * (1/60) * cur_anim_data["fps"])
+        spr_frame = adj_frame % cur_anim_data["frames"]
+
+        new_image = cur_anim_data["directions"][dir_str][spr_frame]
 
         # Only update the image if it changed
         if self.cur_image != new_image:
             self.cur_image = new_image
             self.label.configure(image=self.images[self.cur_image])
             self.label.image = self.images[self.cur_image]
+    
+    def fall(self):
+        if "fallen" in self.mate_data["sprites"]:
+            self.set_anim("fallen")
+            self.root.after(1000, self.unfall)
+        else:
+            self.set_anim("idle")
     
     # Wake up!
     def unfall(self):
@@ -295,8 +317,14 @@ class Screenmate:
             self.update_sprite()
 
     # Delete this screenmate
-    def delete(self): self.root.destroy()
-    
+    def delete(self, event):
+        self.control_panel.screenmates.remove(self)
+        self.root.destroy()
+
+    # Delete this screenmate without contacting control panel
+    def delete_no_cp(self):
+        self.root.destroy()
+
     # Get window root
     def get_root(self, hwnd):
         while win32gui.GetParent(hwnd) != 0: hwnd = win32gui.GetParent(hwnd)

@@ -1,10 +1,12 @@
 ---
 name: Mario (Super Mario World)
 description: Mario from Super Mario World
-width: 50
-height: 62
-gravity: .5
-walk_speed: 2
+width: 128
+height: 276
+gravity: .7
+walk_speed: 4
+x_jump: 4
+y_jump: 20
 transparent: "#ff00ff"
 icon: "icon.png"
 moods:
@@ -13,20 +15,21 @@ moods:
   - active
 #  - debug
 debug:
-  - edge
+  - mopping
 passive:
   - idle
   - walking
   - walking
   - edge
   - edge
+  - mopping
 active:
+  - walking
   - walking
   - jumping
   - spinning
-  - edge
+  - mopping
 outside_screen:
-  - walking
   - walking
   - jumping
 sprites:
@@ -55,7 +58,7 @@ sprites:
   fallen:
     fps: 1
     frames: 1
-    offset: 8
+    offset: 20
     directions:
       left:
         - Fallen/Left.gif
@@ -78,7 +81,7 @@ sprites:
       down:
         - Idle/Down.gif
   walking:
-    fps: 10
+    fps: 15
     frames: 4
     directions:
       left:
@@ -117,7 +120,7 @@ sprites:
     fps: 1
     frames: 1
     nodir: True
-    offset: 14
+    offset: 28
     directions:
       all:
         - Edge/0.gif
@@ -131,3 +134,39 @@ sprites:
         - Spinning/1.gif
         - Spinning/2.gif
         - Spinning/3.gif
+  mopping:
+    fps: 15
+    frames: 30
+    nodir: True
+    directions:
+      all:
+        - Mopping/0.gif
+        - Mopping/1.gif
+        - Mopping/2.gif
+        - Mopping/3.gif
+        - Mopping/4.gif
+        - Mopping/5.gif
+        - Mopping/6.gif
+        - Mopping/7.gif
+        - Mopping/8.gif
+        - Mopping/9.gif
+        - Mopping/10.gif
+        - Mopping/11.gif
+        - Mopping/12.gif
+        - Mopping/13.gif
+        - Mopping/14.gif
+        - Mopping/15.gif
+        - Mopping/14.gif
+        - Mopping/13.gif
+        - Mopping/12.gif
+        - Mopping/11.gif
+        - Mopping/10.gif
+        - Mopping/9.gif
+        - Mopping/8.gif
+        - Mopping/7.gif
+        - Mopping/6.gif
+        - Mopping/5.gif
+        - Mopping/4.gif
+        - Mopping/3.gif
+        - Mopping/2.gif
+        - Mopping/1.gif

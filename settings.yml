@@ -1,3 +1,2 @@
 ---
-mate: Puro # Screenmate to load
-title_glue: 40 # How far you have to move the window down to make the screenmate fall off
+title_glue: 100

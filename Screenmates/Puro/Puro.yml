@@ -5,16 +5,18 @@ width: 196
 height: 151
 gravity: .5
 walk_speed: 2
+x_jump: 3
+y_jump: 9
 transparent: "#ff00ff"
 icon: icon.png
 moods:
-  - sleeping
-  - passive
-  - active
-  - active
-#  - debug
+#  - sleeping
+#  - passive
+#  - active
+#  - active
+  - debug
 debug:
-  - edge
+  - jumping
 sleeping:
   - tail
   - sleeping
@@ -193,6 +195,7 @@ sprites:
     fps: 8
     frames: 10
     nodir: True
+    offset: 3
     directions:
       all:
         - Sleeping/0.gif
@@ -209,6 +212,7 @@ sprites:
     fps: 4
     frames: 7
     nodir: True
+    offset: 3
     directions:
       all:
         - Pre-Sleep/0.gif
