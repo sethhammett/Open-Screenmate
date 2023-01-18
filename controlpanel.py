@@ -3,6 +3,8 @@ DEBUG = True;
 # Run .\prereqs.cmd to install these
 import tkinter as tk, tkinter.simpledialog, tkinter.messagebox # pip install tk
 from ruamel.yaml import YAML # pip install ruamel.yaml
+import pystray # pip install pystray
+from PIL import Image
 import random, sys, os
 
 from screenmate import Screenmate
@@ -27,7 +29,26 @@ class ControlPanel:
         self.root.iconbitmap(default="icon.ico")
         self.root.iconphoto(False, tk.PhotoImage(file="icon.png"))
         self.root.title("Open-Screenmate Control Panel")
+        self.root.protocol('WM_DELETE_WINDOW', self.hide_window)
         self.root.lift()
+    
+    def hide_window(self):
+        self.root.iconify()
+        image = Image.open("icon.png")
+        menu = (
+                pystray.MenuItem(text='Show', action=self.show_window, default=True),
+                pystray.MenuItem(text='Quit', action=self.quit_window),
+               )
+        self.icon = pystray.Icon(name="name", icon=image, title="My System Tray Icon", menu=menu)
+        self.icon.run_detached()
+    
+    def show_window(self):
+        self.icon.stop()
+        self.root.after(0, self.root.deiconify)
+    
+    def quit_window(self):
+        self.icon.stop()
+        self.root.after(0, self.root.destroy)
 
     # Load character config
     def select_mate(self, name):
