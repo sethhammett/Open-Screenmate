@@ -10,11 +10,11 @@ y_jump: 9
 transparent: "#ff00ff"
 icon: icon.png
 moods:
-#  - sleeping
-#  - passive
-#  - active
-#  - active
-  - debug
+  - sleeping
+  - passive
+  - active
+  - active
+#  - debug
 debug:
   - jumping
 sleeping:
